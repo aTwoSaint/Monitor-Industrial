@@ -5,6 +5,7 @@ import path from 'node:path';
 import { generateReading, MACHINE_IDS } from './generador.js';
 import { createSustainedAlert, createTemperatureAlert } from './temperatura-alerta.js';
 import { createHistoryStore } from './historico.js';
+import { createAnomalyDetector } from './anomalias.js';
 
 const DIST_DIR = fileURLToPath(new URL('../dist/', import.meta.url));
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
@@ -147,12 +148,14 @@ export function createSimulator({
     message: `Vibración superior a ${vibrationThreshold} mm/s durante ${vibrationDurationSeconds} s`,
   });
   let sustainedAlerts = [temperatureAlert, pressureAlert, vibrationAlert];
+  const anomalyDetector = createAnomalyDetector();
   let running = true;
   let readings = MACHINE_IDS.map((machineId) => generateReading(machineId, undefined, Date.now(), random));
   readings = readings.map((reading) => sustainedAlerts.reduce(
     (withAlerts, alert) => addSustainedAlert(withAlerts, alert(withAlerts)),
     reading,
   ));
+  readings = readings.map(anomalyDetector);
   const historyReady = createHistoryStore({
     filePath: historyPath,
   }).then((store) => {
@@ -220,6 +223,7 @@ export function createSimulator({
         reading,
       );
     });
+    readings = readings.map(anomalyDetector);
     publishReadings();
     historyReady.then(() => {
       if (historyStore) return historyStore.save(readings);
@@ -315,13 +319,15 @@ export function createSimulator({
         else if (action === 'start') running = true;
         else if (action === 'reset') {
           sustainedAlerts.forEach((alert) => alert.reset());
+          anomalyDetector.reset();
           readings = MACHINE_IDS.map((machineId) => {
             const reading = generateReading(machineId, undefined, Date.now(), random);
             return sustainedAlerts.reduce(
               (withAlerts, alert) => addSustainedAlert(withAlerts, alert(withAlerts)),
               reading,
             );
-          });
+            });
+            readings = readings.map(anomalyDetector);
           running = true;
           historyReady.then(() => {
             if (historyStore) return historyStore.save(readings);

@@ -60,6 +60,7 @@ El servidor usa módulos nativos de Node.js y sirve la compilación React y la A
 - Se añadió al dashboard una vista de histórico reciente con filtro por máquina. El histórico usa los datos persistidos y se actualiza cada cinco segundos.
 - La actualización de las lecturas pasó de consultas periódicas de un segundo a Server-Sent Events. El navegador recibe cada cambio por `/api/eventos` y reconecta automáticamente si la conexión se interrumpe.
 - El dashboard incluye gráficos de evolución recientes y un panel para configurar umbrales y duraciones sin reiniciar el servidor.
+- Como bonus sencillo, cada máquina mantiene una media móvil de sus últimas 20 lecturas. Si temperatura, presión o vibración se aleja más de 2,5 desviaciones, se añade una alerta de anomalía sin cambiar los umbrales críticos existentes.
 - Las pruebas unitarias y de API se ejecutan con Mocha. GitHub Actions instala el proyecto, ejecuta los tests y compila React en cada push o pull request.
 - El repositorio incluye `render.yaml` para desplegar el servidor Node y el frontend construido como un único servicio web.
 - Al probar la persistencia se descartó `better-sqlite3` porque necesita compilarse con herramientas C++ y no hay una instalación compatible disponible en este equipo. Se eligió `sql.js`, que funciona en Node.js como JavaScript puro y permite seguir con la fase sin instalar Visual Studio.
