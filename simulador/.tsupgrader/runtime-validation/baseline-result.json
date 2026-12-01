@@ -1,0 +1,126 @@
+{
+  "planHash": "215942df27591b6147bb67c4a57b69a43f9cf8765386fd4e2b2a4c92af2b0adf",
+  "phase": "baseline",
+  "recordedAtUtc": "2026-12-01T09:05:42.4746961Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 2599,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "build-succeeds",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E build\r\n\u003E vite build --config vite.config.js\r\n\r\n\u001B[36mvite v8.3.8 \u001B[32mbuilding client environment for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u2713 16 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\ndist/index.html                   0.47 kB \u2502 gzip:  0.30 kB\r\ndist/assets/index-Dlk9knwR.css    7.41 kB \u2502 gzip:  2.26 kB\r\ndist/assets/index-CIZg8MfT.js   232.11 kB \u2502 gzip: 72.32 kB\r\n\r\n\u001B[32m\u2713 built in 167ms\u001B[39m\r\n",
+        "durationMs": 839
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E test\r\n\u003E mocha \u0022test/**/*.test.js\u0022\r\n\r\n\r\n\r\n  \u221A detecta una lectura muy alejada de la media m\u00F3vil\r\n  \u221A genera lecturas iniciales para todas las m\u00E1quinas\r\n  \u221A marca como cr\u00EDtica una lectura que supera umbrales cr\u00EDticos\r\n  \u221A detecta valores de advertencia y presi\u00F3n alta\r\n  \u221A mantiene una m\u00E1quina parada y alerta hasta que se recupere\r\n  \u221A publica la interfaz y lecturas para las m\u00E1quinas configuradas (105ms)\r\n  \u221A publica las lecturas por Server-Sent Events\r\n  \u221A pausa y reanuda la simulaci\u00F3n y rechaza acciones desconocidas\r\n  \u221A rechaza controles con JSON mal formado y cuerpos demasiado grandes\r\n  \u221A consulta y actualiza las reglas de alerta mediante la API\r\n  \u221A valida los par\u00E1metros del hist\u00F3rico\r\n  \u221A devuelve 404 para rutas que no existen\r\n  \u221A incluye en la API una alerta tras mantener la temperatura elevada (1107ms)\r\n  \u221A guarda y consulta lecturas en el hist\u00F3rico SQLite\r\n  \u221A recupera lecturas despu\u00E9s de cerrar y volver a abrir SQLite\r\n  \u221A avisa cuando el umbral se supera durante el tiempo configurado\r\n  \u221A reinicia el contador si la temperatura baja antes de completar la duraci\u00F3n\r\n  \u221A detecta presi\u00F3n baja durante el tiempo configurado\r\n  \u221A detecta vibraci\u00F3n alta y reinicia al volver al rango normal\r\n\r\n  19 passing (1s)\r\n\r\n",
+        "durationMs": 1997,
+        "testResults": {
+          "testFramework": "mocha",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 19,
+          "testsPassed": 19,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "dev-server-serves-home",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\r\n\u003Chtml lang=\u0022es\u0022\u003E\r\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\r\n    \u003Cmeta charset=\u0022utf-8\u0022\u003E\r\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022\u003E\r\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#101820\u0022\u003E\r\n    \u003Ctitle\u003EMonitor Industrial | Planta Norte\u003C/title\u003E\r\n  \u003C/head\u003E\r\n  \u003Cbody\u003E\r\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\r\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.jsx\u0022\u003E\u003C/script\u003E\r\n  \u003C/body\u003E\r\n\u003C/html\u003E\r\n",
+        "durationMs": 12
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "ci"
+        ],
+        "cwd": "C:\\Users\\asier\\Desktop\\Monitor Industrial\\simulador",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "devServer",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1"
+        ],
+        "cwd": "C:\\Users\\asier\\Desktop\\Monitor Industrial\\simulador",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "build-succeeds",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "C:\\Users\\asier\\Desktop\\Monitor Industrial\\simulador",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\Users\\asier\\Desktop\\Monitor Industrial\\simulador",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "dev-server-serves-home",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1"
+        ],
+        "cwd": "C:\\Users\\asier\\Desktop\\Monitor Industrial\\simulador",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}
