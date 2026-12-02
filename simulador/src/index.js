@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { generateReading, MACHINE_IDS } from './generador.js';
+import { applyManualFault, generateReading, MACHINE_IDS, MANUAL_FAULT_TYPES } from './generador.js';
 import { createSustainedAlert, createTemperatureAlert } from './temperatura-alerta.js';
 import { createHistoryStore } from './historico.js';
 import { createAnomalyDetector } from './anomalias.js';
@@ -148,6 +148,7 @@ export function createSimulator({
     message: `Vibración superior a ${vibrationThreshold} mm/s durante ${vibrationDurationSeconds} s`,
   });
   let sustainedAlerts = [temperatureAlert, pressureAlert, vibrationAlert];
+  const activeFaults = new Map();
   const anomalyDetector = createAnomalyDetector();
   let running = true;
   let readings = MACHINE_IDS.map((machineId) => generateReading(machineId, undefined, Date.now(), random));
@@ -167,6 +168,25 @@ export function createSimulator({
   let historyStore;
   let historyError;
   const sseClients = new Set();
+
+  const evaluateReading = (reading) => {
+    const faultType = activeFaults.get(reading.machineId);
+    const faultedReading = faultType
+      ? applyManualFault(reading, faultType, { temperatureThreshold })
+      : reading;
+    return sustainedAlerts.reduce(
+      (withAlerts, alert) => addSustainedAlert(withAlerts, alert(withAlerts)),
+      faultedReading,
+    );
+  };
+
+  const saveReadings = () => {
+    historyReady.then(() => {
+      if (historyStore) return historyStore.save(readings);
+    }).catch((error) => {
+      console.error('No se pudo guardar el histórico:', error);
+    });
+  };
 
   const getRules = () => ({
     temperature: { threshold: temperatureThreshold, durationSeconds: temperatureDurationSeconds },
@@ -218,18 +238,11 @@ export function createSimulator({
     const timestamp = Date.now();
     readings = readings.map((previous) => {
       const reading = generateReading(previous.machineId, previous, timestamp, random);
-      return sustainedAlerts.reduce(
-        (withAlerts, alert) => addSustainedAlert(withAlerts, alert(withAlerts)),
-        reading,
-      );
+      return evaluateReading(reading);
     });
     readings = readings.map(anomalyDetector);
     publishReadings();
-    historyReady.then(() => {
-      if (historyStore) return historyStore.save(readings);
-    }).catch((error) => {
-      console.error('No se pudo guardar el histórico:', error);
-    });
+    saveReadings();
   };
   const interval = setInterval(advance, intervalMs);
 
@@ -314,26 +327,53 @@ export function createSimulator({
 
     if (url.pathname === '/api/control' && request.method === 'POST') {
       try {
-        const { action } = await readJson(request);
-        if (action === 'pause') running = false;
+        const body = await readJson(request);
+        const { action } = body;
+        if (action === 'inject-fault' || action === 'clear-fault') {
+          const { machineId, faultType } = body;
+          if (!MACHINE_IDS.includes(machineId)) {
+            sendJson(response, 400, { error: 'Máquina no válida' });
+            return;
+          }
+
+          if (action === 'inject-fault') {
+            if (!MANUAL_FAULT_TYPES.includes(faultType)) {
+              sendJson(response, 400, { error: 'Tipo de fallo no válido' });
+              return;
+            }
+            if (activeFaults.has(machineId)) {
+              sendJson(response, 409, { error: 'La máquina ya tiene un fallo manual activo' });
+              return;
+            }
+
+            activeFaults.set(machineId, faultType);
+            const currentReading = readings.find((reading) => reading.machineId === machineId);
+            const faultedReading = anomalyDetector(evaluateReading({
+              ...currentReading,
+              timestamp: new Date().toISOString(),
+            }));
+            readings = readings.map((reading) =>
+              reading.machineId === machineId ? faultedReading : reading);
+          } else {
+            activeFaults.delete(machineId);
+            anomalyDetector.reset(machineId);
+            const normalReading = generateReading(machineId, undefined, Date.now(), random);
+            const normalizedReading = anomalyDetector(evaluateReading(normalReading));
+            readings = readings.map((reading) =>
+              reading.machineId === machineId ? normalizedReading : reading);
+          }
+
+          saveReadings();
+        } else if (action === 'pause') running = false;
         else if (action === 'start') running = true;
         else if (action === 'reset') {
+          activeFaults.clear();
           sustainedAlerts.forEach((alert) => alert.reset());
           anomalyDetector.reset();
-          readings = MACHINE_IDS.map((machineId) => {
-            const reading = generateReading(machineId, undefined, Date.now(), random);
-            return sustainedAlerts.reduce(
-              (withAlerts, alert) => addSustainedAlert(withAlerts, alert(withAlerts)),
-              reading,
-            );
-            });
-            readings = readings.map(anomalyDetector);
+          readings = MACHINE_IDS.map((machineId) =>
+            anomalyDetector(evaluateReading(generateReading(machineId, undefined, Date.now(), random))));
           running = true;
-          historyReady.then(() => {
-            if (historyStore) return historyStore.save(readings);
-          }).catch((error) => {
-            console.error('No se pudo guardar el histórico:', error);
-          });
+          saveReadings();
         } else {
           sendJson(response, 400, { error: 'Acción no válida' });
           return;
@@ -394,8 +434,8 @@ export function startServer() {
     vibrationDurationSeconds: Number(process.env.VIBRATION_ALERT_SECONDS ?? 5),
     historyPath: process.env.HISTORY_DB_PATH ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'monitor.db'),
   });
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`Monitor Industrial disponible en http://127.0.0.1:${port}`);
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`Monitor Industrial disponible en el puerto ${port}`);
   });
   return server;
 }

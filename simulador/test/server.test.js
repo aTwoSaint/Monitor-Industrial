@@ -71,6 +71,81 @@ test('pausa y reanuda la simulación y rechaza acciones desconocidas', async () 
   });
 });
 
+test('activa fallos manuales, mantiene las alertas y permite normalizar', async () => {
+  await withServer(async (baseUrl) => {
+    const sendControl = async (body) => {
+      const response = await fetch(`${baseUrl}/api/control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      return { response, data: await response.json() };
+    };
+
+    const temperatureFault = await sendControl({
+      action: 'inject-fault',
+      machineId: 'M-01',
+      faultType: 'temperature_peak',
+    });
+    assert.equal(temperatureFault.response.status, 200);
+    let reading = temperatureFault.data.readings.find(({ machineId }) => machineId === 'M-01');
+    assert.equal(reading.manualFault, 'temperature_peak');
+    assert.ok(reading.temperature > 88);
+    assert.ok(reading.alerts.some(({ code }) => code === 'overheat'));
+
+    const duplicateFault = await sendControl({
+      action: 'inject-fault',
+      machineId: 'M-01',
+      faultType: 'stop',
+    });
+    assert.equal(duplicateFault.response.status, 409);
+
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const sustained = await fetch(`${baseUrl}/api/lecturas`);
+    const sustainedData = await sustained.json();
+    reading = sustainedData.readings.find(({ machineId }) => machineId === 'M-01');
+    assert.ok(reading.alerts.some(({ code }) => code === 'temperature-persistent'));
+
+    const normalized = await sendControl({ action: 'clear-fault', machineId: 'M-01' });
+    reading = normalized.data.readings.find(({ machineId }) => machineId === 'M-01');
+    assert.equal(reading.manualFault, undefined);
+    assert.equal(reading.status, 'Operativa');
+
+    const pressureFault = await sendControl({
+      action: 'inject-fault',
+      machineId: 'M-01',
+      faultType: 'pressure_drop',
+    });
+    reading = pressureFault.data.readings.find(({ machineId }) => machineId === 'M-01');
+    assert.equal(reading.pressure, 0);
+    assert.ok(reading.alerts.some(({ code }) => code === 'pressure_drop'));
+    await sendControl({ action: 'clear-fault', machineId: 'M-01' });
+
+    const stopped = await sendControl({
+      action: 'inject-fault',
+      machineId: 'M-01',
+      faultType: 'stop',
+    });
+    reading = stopped.data.readings.find(({ machineId }) => machineId === 'M-01');
+    assert.equal(reading.machineState, 'Parada');
+    assert.ok(reading.alerts.some(({ code }) => code === 'dropout'));
+    await sendControl({ action: 'clear-fault', machineId: 'M-01' });
+
+    await sendControl({
+      action: 'inject-fault',
+      machineId: 'M-01',
+      faultType: 'stop',
+    });
+    const reset = await sendControl({ action: 'reset' });
+    reading = reset.data.readings.find(({ machineId }) => machineId === 'M-01');
+    assert.equal(reading.manualFault, undefined);
+    assert.equal(reset.data.running, true);
+  }, {
+    intervalMs: 100,
+    temperatureDurationSeconds: 1,
+  });
+});
+
 test('rechaza controles con JSON mal formado y cuerpos demasiado grandes', async () => {
   await withServer(async (baseUrl) => {
     const malformed = await fetch(`${baseUrl}/api/control`, {

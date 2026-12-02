@@ -53,6 +53,9 @@ export function createAnomalyDetector({ windowSize = 20, deviationMultiplier = 2
     };
   };
 
-  detector.reset = () => samples.clear();
+  detector.reset = (machineId) => {
+    if (machineId) samples.delete(machineId);
+    else samples.clear();
+  };
   return detector;
 }

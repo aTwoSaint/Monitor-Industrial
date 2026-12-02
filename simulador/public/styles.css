@@ -82,6 +82,10 @@ h1 { margin: 0; color: #f1f5f6; font-size: clamp(26px, 3vw, 34px); letter-spacin
 .machine-foot .state-dot { width: 6px; height: 6px; }
 .state-atención .state-dot { background: var(--amber); box-shadow: none; }
 .state-alarma .state-dot, .state-parada .state-dot { background: var(--red); box-shadow: none; }
+.machine-fault-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1px solid #27363f; }
+.machine-fault-controls select { min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; color: #dce4e7; background: #1a2730; font: inherit; font-size: 10px; }
+.machine-fault-controls .button { min-height: 32px; padding: 0 10px; font-size: 10px; }
+.manual-fault-active { color: var(--amber); font-size: 10px; }
 .machine-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .machine-chart { min-width: 0; padding: 8px; border: 1px solid #27363f; border-radius: 7px; }
 .machine-chart > span { display: block; color: #8b9ba6; font-size: 9px; }

@@ -2,6 +2,7 @@ services:
   - type: web
     name: monitor-industrial
     runtime: node
+    plan: free
     rootDir: simulador
     buildCommand: npm ci && npm run build
     startCommand: npm start

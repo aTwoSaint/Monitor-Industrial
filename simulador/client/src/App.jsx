@@ -6,6 +6,12 @@ const metricDefinitions = [
   { key: 'vibration', label: 'Vibración', unit: 'mm/s', digits: 2 },
 ];
 
+const manualFaults = [
+  { value: 'temperature_peak', label: 'Pico de temperatura' },
+  { value: 'pressure_drop', label: 'Caída de presión' },
+  { value: 'stop', label: 'Parada de máquina' },
+];
+
 async function request(path, options) {
   const response = await fetch(path, options);
   const data = await response.json();
@@ -63,7 +69,10 @@ function SummaryCards({ readings }) {
   );
 }
 
-function MachineCard({ reading, history }) {
+function MachineCard({ reading, history, onInjectFault, onClearFault }) {
+  const [selectedFault, setSelectedFault] = useState(manualFaults[0].value);
+  const activeFault = manualFaults.find(({ value }) => value === reading.manualFault);
+
   return (
     <article className={`machine-card state-${reading.status.toLowerCase()}`}>
       <div className="machine-heading">
@@ -99,6 +108,38 @@ function MachineCard({ reading, history }) {
       <div className="machine-foot">
         <span className="state-dot"></span>
         <span>Estado: {reading.machineState}</span>
+      </div>
+      <div className="machine-fault-controls">
+        <select
+          aria-label={`Fallo manual para ${reading.machineId}`}
+          value={selectedFault}
+          disabled={Boolean(activeFault)}
+          onChange={(event) => setSelectedFault(event.target.value)}
+        >
+          {manualFaults.map((fault) => (
+            <option value={fault.value} key={fault.value}>{fault.label}</option>
+          ))}
+        </select>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={Boolean(activeFault)}
+          onClick={() => onInjectFault(reading.machineId, selectedFault)}
+        >
+          Simular fallo
+        </button>
+        {activeFault && (
+          <>
+            <span className="manual-fault-active">Activo: {activeFault.label}</span>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => onClearFault(reading.machineId)}
+            >
+              Normalizar
+            </button>
+          </>
+        )}
       </div>
     </article>
   );
@@ -332,30 +373,30 @@ export default function App() {
       setHistoryReadings([]);
       setHistoryError(error.message);
     }
+  }
 
-    async function refreshRules() {
-      try {
-        setRules(await request('/api/reglas'));
-        setRulesError('');
-      } catch (error) {
-        setRulesError(error.message);
-      }
+  async function refreshRules() {
+    try {
+      setRules(await request('/api/reglas'));
+      setRulesError('');
+    } catch (error) {
+      setRulesError(error.message);
     }
+  }
 
-    async function saveRules(nextRules) {
-      setRulesSaving(true);
-      try {
-        setRules(await request('/api/reglas', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(nextRules),
-        }));
-        setRulesError('');
-      } catch (error) {
-        setRulesError(error.message);
-      } finally {
-        setRulesSaving(false);
-      }
+  async function saveRules(nextRules) {
+    setRulesSaving(true);
+    try {
+      setRules(await request('/api/reglas', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextRules),
+      }));
+      setRulesError('');
+    } catch (error) {
+      setRulesError(error.message);
+    } finally {
+      setRulesSaving(false);
     }
   }
 
@@ -394,6 +435,24 @@ export default function App() {
       });
       setRunning(data.running);
       setReadings(data.readings);
+      setConnectionError('');
+      setLastUpdate(new Date().toLocaleTimeString('es-ES'));
+    } catch (error) {
+      setConnectionError(error.message);
+    }
+  }
+
+  async function setManualFault(machineId, faultType) {
+    const action = faultType ? 'inject-fault' : 'clear-fault';
+    try {
+      const data = await request('/api/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, machineId, ...(faultType ? { faultType } : {}) }),
+      });
+      setRunning(data.running);
+      setReadings(data.readings);
+      updateSeries(data.readings);
       setConnectionError('');
       setLastUpdate(new Date().toLocaleTimeString('es-ES'));
     } catch (error) {
@@ -445,7 +504,13 @@ export default function App() {
         </section>
         <section className="machine-grid" aria-live="polite" aria-label="Estado de las máquinas">
           {readings.map((reading) => (
-            <MachineCard reading={reading} history={series[reading.machineId]} key={reading.machineId} />
+            <MachineCard
+              reading={reading}
+              history={series[reading.machineId]}
+              onInjectFault={setManualFault}
+              onClearFault={(machineId) => setManualFault(machineId, null)}
+              key={reading.machineId}
+            />
           ))}
         </section>
         <AlertsTable readings={readings} />

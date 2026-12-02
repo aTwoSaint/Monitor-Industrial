@@ -8,6 +8,7 @@ const DEFAULT_PROFILE = { temperature: 60, pressure: 5, vibration: 2 };
 
 export const MACHINE_IDS = Object.keys(PROFILES);
 export const FAULT_TYPES = ['overheat', 'vibration', 'pressure_drop', 'dropout'];
+export const MANUAL_FAULT_TYPES = ['temperature_peak', 'pressure_drop', 'stop'];
 export const ALERT_THRESHOLDS = {
   temperature: { warning: 82, critical: 92 },
   pressure: { lowWarning: 3.2, lowCritical: 2.4, highWarning: 8.5 },
@@ -78,6 +79,44 @@ function getAlerts(reading) {
   return alerts;
 }
 
+function addAlerts(reading) {
+  const alerts = getAlerts(reading);
+  return {
+    ...reading,
+    alerts,
+    status: reading.machineState === 'Parada'
+      ? 'Parada'
+      : alerts.some((alert) => alert.severity === 'critical')
+        ? 'Alarma'
+        : alerts.length
+          ? 'Atención'
+          : 'Operativa',
+  };
+}
+
+export function applyManualFault(reading, faultType, { temperatureThreshold = ALERT_THRESHOLDS.temperature.critical } = {}) {
+  const faultedReading = { ...reading };
+
+  if (faultType === 'temperature_peak') {
+    faultedReading.temperature = round(Math.max(
+      reading.temperature,
+      ALERT_THRESHOLDS.temperature.critical + 1,
+      temperatureThreshold + 1,
+    ), 1);
+  } else if (faultType === 'pressure_drop') {
+    faultedReading.pressure = 0;
+  } else if (faultType === 'stop') {
+    faultedReading.machineState = 'Parada';
+  } else {
+    throw new Error(`Tipo de fallo manual no válido: ${faultType}`);
+  }
+
+  return {
+    ...addAlerts(faultedReading),
+    manualFault: faultType,
+  };
+}
+
 export function generateReading(machineId, previous, timestamp = Date.now(), random = Math.random) {
   const profile = PROFILES[machineId] ?? DEFAULT_PROFILE;
   const previousState = previous?.machineState ?? 'Operativa';
@@ -112,14 +151,5 @@ export function generateReading(machineId, previous, timestamp = Date.now(), ran
     vibration: round(Math.max(0, vibration), 2),
     machineState,
   };
-  reading.alerts = getAlerts(reading);
-  reading.status = machineState === 'Parada'
-    ? 'Parada'
-    : reading.alerts.some((alert) => alert.severity === 'critical')
-      ? 'Alarma'
-      : reading.alerts.length
-        ? 'Atención'
-        : 'Operativa';
-
-  return reading;
+  return addAlerts(reading);
 }
